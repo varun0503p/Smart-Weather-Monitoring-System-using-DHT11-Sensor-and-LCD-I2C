@@ -1,0 +1,75 @@
+#include <DHT.h>
+#include <LiquidCrystal_I2C.h>
+
+#define DHTPIN 2
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+LiquidCrystal_I2C lcd(0x27, 16, 2);  // Change 0x27 to 0x3F if LCD blank
+
+void setup() {
+  Serial.begin(9600);   // Start Serial Monitor at 9600 baud
+  dht.begin();
+
+  lcd.init();
+  lcd.backlight();
+
+  Serial.println("=========================");
+  Serial.println("   DHT11 Weather Station ");
+  Serial.println("=========================");
+
+  lcd.setCursor(0, 0);
+  lcd.print("Weather Station");
+  lcd.setCursor(0, 1);
+  lcd.print("Starting up...");
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+  delay(1000);  // DHT11 needs at least 2 sec between readings
+
+  float humidity    = dht.readHumidity();
+  float temperature = dht.readTemperature();  // Celsius
+
+  // Check for sensor read failure
+  if (isnan(humidity) || isnan(temperature)) {
+    Serial.println("[ERROR] Failed to read from DHT11!");
+    Serial.println("Check: wiring, pin number, library.");
+
+    lcd.setCursor(0, 0);
+    lcd.print("Sensor Error!   ");
+    lcd.setCursor(0, 1);
+    lcd.print("Check wiring!   ");
+    return;
+  }
+
+  // --- Serial Monitor Output ---
+  Serial.println("--------------------------");
+  Serial.print("Temperature : ");
+  Serial.print(temperature, 1);
+  Serial.println(" °C");
+
+  Serial.print("Humidity    : ");
+  Serial.print(humidity, 1);
+  Serial.println(" %");
+
+  // Heat index (feels like)
+  float heatIndex = dht.computeHeatIndex(temperature, humidity, false);
+  Serial.print("Heat Index  : ");
+  Serial.print(heatIndex, 1);
+  Serial.println(" °C");
+  Serial.println("--------------------------");
+
+  // --- LCD Output ---
+  lcd.setCursor(0, 0);
+  lcd.print("Temp: ");
+  lcd.print(temperature, 1);
+  lcd.print((char)223);  // ° symbol
+  lcd.print("C   ");
+
+  lcd.setCursor(0, 1);
+  lcd.print("Humi: ");
+  lcd.print(humidity, 1);
+  lcd.print("%   ");
+}
